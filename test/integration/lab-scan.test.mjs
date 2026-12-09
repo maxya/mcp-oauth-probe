@@ -9,6 +9,13 @@ import { startLabServer } from "../../dist/lab/server.js";
 
 const CLI = fileURLToPath(new URL("../../dist/cli.js", import.meta.url));
 
+// Expected version from package.json, not a literal: a bump only touches
+// package.json + src/version.ts, and this doubles as their sync gate
+// (--version prints VERSION from src/version.ts via dist/).
+const EXPECTED_VERSION = JSON.parse(
+  readFileSync(fileURLToPath(new URL("../../package.json", import.meta.url)), "utf8"),
+).version;
+
 function sessionFile() {
   const dir = mkdtempSync(join(tmpdir(), "mcp-oauth-probe-it-"));
   const path = join(dir, "session.txt");
@@ -171,7 +178,7 @@ test("integration: invoking through a bin symlink runs main() (packed-artifact r
     child.on("close", (code) => resolve({ code, stdout }));
   });
   assert.equal(out.code, 0);
-  assert.equal(out.stdout.trim(), "0.1.0");
+  assert.equal(out.stdout.trim(), EXPECTED_VERSION);
 });
 
 test("integration: session file with wrong mode refuses (exit 2)", async () => {

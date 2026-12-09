@@ -1,6 +1,16 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { buildReport, renderMarkdown, renderTerminal } from "../../dist/report.js";
+
+// Expected version comes from package.json (the publish canonical), not a
+// literal — so a bump only touches package.json + src/version.ts, and this
+// assertion doubles as the sync gate between the two (report.version reads
+// VERSION from src/version.ts via dist/).
+const EXPECTED_VERSION = JSON.parse(
+  readFileSync(fileURLToPath(new URL("../../package.json", import.meta.url)), "utf8"),
+).version;
 
 const fixtureChecks = [
   {
@@ -34,7 +44,7 @@ test("report rendering: one fixture renders identical data in terminal, JSON, an
   assert.deepEqual(report.summary, { pass: 1, fail: 1, notApplicable: 1 });
   assert.equal(report.exitCode, 1);
   assert.equal(report.tool, "mcp-oauth-probe");
-  assert.equal(report.version, "0.1.0");
+  assert.equal(report.version, EXPECTED_VERSION);
 
   const json = JSON.parse(JSON.stringify(report));
   assert.equal(json.checks.length, 3);

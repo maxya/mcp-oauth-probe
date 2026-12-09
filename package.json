@@ -1,6 +1,6 @@
 {
   "name": "mcp-oauth-probe",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Run Salt Labs' six OAuth checks against your own MCP server in 60 seconds — DCR, redirect, consent, pass/fail.",
   "type": "module",
   "bin": {
