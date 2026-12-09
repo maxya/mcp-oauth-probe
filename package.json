@@ -1,0 +1,31 @@
+{
+  "name": "mcp-oauth-probe",
+  "version": "0.1.0",
+  "description": "Run Salt Labs' six OAuth checks against your own MCP server in 60 seconds — DCR, redirect, consent, pass/fail.",
+  "type": "module",
+  "bin": {
+    "mcp-oauth-probe": "dist/cli.js"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "license": "MIT",
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "oauth",
+    "oauth2",
+    "security",
+    "cli",
+    "dcr",
+    "dynamic-client-registration"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "npm run build && node --test test/unit/config.test.mjs test/unit/discovery.test.mjs test/unit/redirect.test.mjs test/unit/report.test.mjs test/integration/lab-scan.test.mjs"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.7",
+    "typescript": "^5.9.3"
+  }
+}

@@ -1,0 +1,10 @@
+node_modules/
+dist/
+*.log
+
+# Local spec/handoff docs used to build this project — not repo content.
+/Bootstrap — MCP OAuth Registration Prober.md
+/Goals — MCP OAuth Registration Prober.md
+/Implementation Guide — MCP OAuth Registration Prober.md
+/Names, Descriptions & Tags — MCP OAuth Registration Prober.md
+/Research — MCP OAuth Registration Prober.md
