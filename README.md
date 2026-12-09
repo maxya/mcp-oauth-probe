@@ -19,7 +19,7 @@ npm install -g mcp-oauth-probe
 From source (requires Node ≥ 22):
 
 ```sh
-git clone https://github.com/mcp-oauth-probe/mcp-oauth-probe  # placeholder until the public repo exists
+git clone https://github.com/maxya/mcp-oauth-probe.git
 cd mcp-oauth-probe
 npm install
 npm run build
@@ -54,6 +54,45 @@ npx mcp-oauth-probe scan http://127.0.0.1:8787/mcp --i-own-this --allow-private 
 ```
 
 Run `npx mcp-oauth-probe lab --fixed` for the fixed lab variant (strict redirect matching, CSRF token required, per-client consent, session-required registration). The vulnerable lab fails all four checks (exit 1); the fixed lab passes all four (exit 0). A rendered example is in [`examples/sample-report.md`](examples/sample-report.md).
+
+### Example output
+
+Against the vulnerable lab (`mcp-oauth-probe lab`, scan with the lab session above) — every Salt failure mode present:
+
+```
+FAIL DCR-OPEN — Dynamic client registration open (target: http://127.0.0.1:8787/mcp)
+FAIL REDIRECT-SUBSTRING — Redirect URI validation accepts attacker-controlled hosts (…)
+FAIL CONSENT-CSRF — Consent endpoint accepts cross-site submission (approximation: fetch replay …)
+FAIL CONSENT-REUSE — Consent reused across clients (Salt Case 3) (…)
+4 failed, 0 passed, 0 N/A — exit 1 (at least one check failed)
+```
+
+Against the fixed lab (`mcp-oauth-probe lab --fixed`, same scan) — the boring output you want:
+
+```
+PASS DCR-OPEN — Dynamic client registration open (…)
+PASS REDIRECT-SUBSTRING — Redirect URI validation accepts attacker-controlled hosts (…)
+PASS CONSENT-CSRF — Consent endpoint accepts cross-site submission (…)
+PASS CONSENT-REUSE — Consent reused across clients (Salt Case 3) (…)
+0 failed, 4 passed, 0 N/A — exit 0 (all checks pass or are not applicable)
+```
+
+The parenthetical is the first line of each check's evidence (full evidence, per-variant HTTP statuses, and remediation are in the `--json`/`--markdown` reports — see `examples/sample-report.md`).
+
+### Consent checks against your own server
+
+Checks 3–4 need your own logged-in session on the target. Without `--session-file` they report `not-applicable` and checks 1–2 still run. To supply a session:
+
+1. In your browser, log in to your server's authorization server with a **test account you control**.
+2. Open DevTools → Network, reload a page on the authorization server, click a request to it, and copy the `Cookie` request header value (one line, e.g. `session=xyz; other=abc`).
+3. Save it exactly as one line and lock it down:
+
+```sh
+printf '%s\n' 'session=xyz; other=abc' > session.txt && chmod 600 session.txt
+npx mcp-oauth-probe scan https://mcp.example.com/mcp --i-own-this --session-file ./session.txt
+```
+
+The file must be mode `0600` (the CLI refuses otherwise), the cookie is sent only to your target's authorization server for checks 3–4, and it never appears in terminal output or reports. Use a dedicated test account — the consent checks approve test clients for that account (and clean them up afterwards).
 
 ## Exit codes
 
@@ -121,11 +160,14 @@ Salt Labs' own call to action frames this tool: *"Test your flow as an attacker 
 ## Development
 
 ```sh
-npm install     # dev dependencies only (TypeScript); zero runtime deps
+npm ci          # locked install (dev dependencies only — TypeScript; zero runtime deps)
 npm run build   # tsc → dist/
-npm test        # build + unit + integration suites (node --test)
+npm test        # build + unit + integration suites (26 tests, node --test)
+node scripts/lab-e2e.mjs   # packed/long-running lab check: vulnerable must fail, fixed must pass
 node dist/cli.js scan http://127.0.0.1:8787/mcp --i-own-this --allow-private --session-file ./session.txt
 ```
+
+CI (GitHub Actions, `.github/workflows/`): **CI** runs the build + test suite on Node 22 and 24; **Lab E2E** packs the npm tarball, installs it into a clean directory, and runs `scripts/lab-e2e.mjs` against the installed bin — the same code path end users hit via `npx`.
 
 Layout: `src/cli.ts` (dispatch only), `src/config.ts` (flag validation + safety gates), `src/discovery.ts` (RFC 9728/8414), `src/dcr.ts` (RFC 7591/7592), `src/http.ts` (manual-redirect fetch wrapper), `src/checks/*` (the four checks), `src/report.ts` (terminal/JSON/Markdown from one schema), `src/lab/*` (vulnerable + fixed lab servers — never imported by the scan path).
 

@@ -13,6 +13,10 @@
     "node": ">=22"
   },
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/maxya/mcp-oauth-probe.git"
+  },
   "keywords": [
     "mcp",
     "model-context-protocol",

@@ -2,6 +2,9 @@ node_modules/
 dist/
 *.log
 
+# Local npm publishing runbook (operator notes, login state) — never commit.
+/npm-publish-info.md
+
 # Local spec/handoff docs used to build this project — not repo content.
 /Bootstrap — MCP OAuth Registration Prober.md
 /Goals — MCP OAuth Registration Prober.md
