@@ -6,6 +6,9 @@
   "bin": {
     "mcp-oauth-probe": "dist/cli.js"
   },
+  "files": [
+    "dist"
+  ],
   "engines": {
     "node": ">=22"
   },

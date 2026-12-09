@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
-import { chmodSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdtempSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -153,6 +153,25 @@ test("integration: safety gates refuse before any network request (exit 2)", asy
   run = await runCli(["scan", "http://127.0.0.1:1/mcp", "--i-own-this", "--allow-private", "--timeout", "2000"]);
   assert.equal(run.status, 2);
   assert.match(run.stderr, /error:/);
+});
+
+test("integration: invoking through a bin symlink runs main() (packed-artifact regression)", async () => {
+  // npm installs bins as symlinks (node_modules/.bin/mcp-oauth-probe ->
+  // ../mcp-oauth-probe/dist/cli.js). Entry detection must resolve the
+  // symlink, or the installed CLI silently exits 0 doing nothing.
+  const dir = mkdtempSync(join(tmpdir(), "mcp-oauth-probe-bin-"));
+  const link = join(dir, "mcp-oauth-probe");
+  chmodSync(CLI, 0o755); // npm makes installed bins executable; a fresh tsc build may not
+  symlinkSync(CLI, link);
+  const out = await new Promise((resolve, reject) => {
+    const child = spawn(link, ["--version"]);
+    let stdout = "";
+    child.stdout.on("data", (d) => (stdout += d));
+    child.on("error", reject);
+    child.on("close", (code) => resolve({ code, stdout }));
+  });
+  assert.equal(out.code, 0);
+  assert.equal(out.stdout.trim(), "0.1.0");
 });
 
 test("integration: session file with wrong mode refuses (exit 2)", async () => {

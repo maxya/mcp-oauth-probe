@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 import { lookup } from "node:dns/promises";
+import { realpathSync } from "node:fs";
 import { isIP } from "node:net";
-import { pathToFileURL } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import {
   UsageError,
   isPrivateOrLoopbackHost,
@@ -200,9 +201,21 @@ export async function main(argv: string[]): Promise<number> {
   }
 }
 
-const invokedAsScript =
-  process.argv[1] !== undefined && import.meta.url === pathToFileURL(process.argv[1]).href;
-if (invokedAsScript) {
+// Resolve symlinks on both sides: when invoked through an installed
+// package's bin symlink (node_modules/.bin/mcp-oauth-probe ->
+// ../mcp-oauth-probe/dist/cli.js), process.argv[1] is the symlink path
+// while import.meta.url is the real file. Comparing unresolved paths
+// would silently never run main().
+function invokedAsScript(): boolean {
+  const entry = process.argv[1];
+  if (entry === undefined) return false;
+  try {
+    return realpathSync(entry) === realpathSync(fileURLToPath(import.meta.url));
+  } catch {
+    return import.meta.url === pathToFileURL(entry).href;
+  }
+}
+if (invokedAsScript()) {
   main(process.argv.slice(2)).then(
     (code) => {
       process.exitCode = code;

@@ -1,0 +1,52 @@
+name: Lab E2E (packed npm artifact)
+
+# Second workflow: proves the published-artifact path works from a clean
+# directory — pack the tarball, install it like a user would, then run
+# the vulnerable lab (must FAIL all four Salt checks, exit 1) and the
+# fixed lab (must PASS all four, exit 0) through the installed bin.
+# Locally equivalent: node scripts/lab-e2e.mjs [--bin <path>]
+
+"on":
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: lab-e2e-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lab-e2e:
+    name: lab e2e via packed tarball (node ${{ matrix.node }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [22, 24]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+      - name: Install (locked) and build
+        run: |
+          npm ci
+          npm run build
+      - name: Pack npm tarball
+        run: |
+          mkdir -p "$RUNNER_TEMP/pkg"
+          npm pack --pack-destination "$RUNNER_TEMP/pkg"
+          ls -la "$RUNNER_TEMP/pkg"
+      - name: Install tarball into a clean consumer directory
+        run: |
+          mkdir -p "$RUNNER_TEMP/consumer"
+          cd "$RUNNER_TEMP/consumer"
+          npm init -y >/dev/null
+          npm install "$RUNNER_TEMP"/pkg/*.tgz
+          ./node_modules/.bin/mcp-oauth-probe --version
+      - name: Lab end-to-end (vulnerable must fail, fixed must pass)
+        run: node scripts/lab-e2e.mjs --bin "$RUNNER_TEMP/consumer/node_modules/.bin/mcp-oauth-probe"
